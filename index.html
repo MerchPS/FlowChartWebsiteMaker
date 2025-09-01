@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flowchart Creator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7f9;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #2c3e50, #1a2530);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+        }
+        
+        .logo i {
+            margin-right: 10px;
+            font-size: 28px;
+        }
+        
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        .sidebar {
+            width: 250px;
+            background-color: #2c3e50;
+            color: white;
+            padding: 15px;
+            overflow-y: auto;
+        }
+        
+        .sidebar-section {
+            margin-bottom: 25px;
+        }
+        
+        .sidebar h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #4a6278;
+            display: flex;
+            align-items: center;
+        }
+        
+        .sidebar h3 i {
+            margin-right: 8px;
+        }
+        
+        .shapes-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+        
+        .shape {
+            background-color: #34495e;
+            border-radius: 6px;
+            padding: 12px;
+            text-align: center;
+            cursor: grab;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .shape:hover {
+            background-color: #4a6278;
+            transform: translateY(-2px);
+        }
+        
+        .shape-icon {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        
+        .shape-name {
+            font-size: 12px;
+        }
+        
+        .canvas-container {
+            flex: 1;
+            position: relative;
+            overflow: auto;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 100 100"><rect fill="%23f5f5f5" x="0" y="0" width="100" height="100"/><path fill="%23e0e0e0" d="M0 0L100 100M100 0L0 100" stroke-width="0.5"/></svg>');
+        }
+        
+        #flowchart-canvas {
+            width: 2000px;
+            height: 2000px;
+            position: relative;
+            padding: 40px;
+        }
+        
+        .node {
+            position: absolute;
+            min-width: 120px;
+            min-height: 60px;
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            cursor: move;
+            user-select: none;
+            transition: box-shadow 0.3s ease;
+        }
+        
+        .node:hover {
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .node-start {
+            background-color: #4CAF50;
+            color: white;
+        }
+        
+        .node-process {
+            background-color: #2196F3;
+            color: white;
+        }
+        
+        .node-decision {
+            background-color: #FF9800;
+            color: white;
+        }
+        
+        .node-data {
+            background-color: #9C27B0;
+            color: white;
+        }
+        
+        .node-end {
+            background-color: #F44336;
+            color: white;
+        }
+        
+        .node-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .node-content {
+            font-size: 14px;
+            text-align: center;
+        }
+        
+        .connection-point {
+            width: 12px;
+            height: 12px;
+            background-color: #fff;
+            border: 2px solid #2c3e50;
+            border-radius: 50%;
+            position: absolute;
+            cursor: pointer;
+            z-index: 10;
+        }
+        
+        .connection-point:hover {
+            background-color: #2c3e50;
+        }
+        
+        .context-menu {
+            display: none;
+            position: absolute;
+            background-color: white;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+            border-radius: 5px;
+            z-index: 100;
+            padding: 10px 0;
+        }
+        
+        .context-menu button {
+            display: block;
+            width: 100%;
+            padding: 8px 15px;
+            background: none;
+            border: none;
+            text-align: left;
+            cursor: pointer;
+            font-size: 14px;
+            color: #333;
+        }
+        
+        .context-menu button:hover {
+            background-color: #f0f0f0;
+        }
+        
+        .tools {
+            background-color: #f0f0f0;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid #ddd;
+        }
+        
+        .tool-btn {
+            background-color: #2c3e50;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            transition: background-color 0.3s;
+        }
+        
+        .tool-btn i {
+            margin-right: 5px;
+        }
+        
+        .tool-btn:hover {
+            background-color: #1a2530;
+        }
+        
+        .export-options {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 25px;
+            border-radius: 8px;
+            width: 400px;
+            max-width: 90%;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .modal h2 {
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        
+        .btn-primary {
+            background-color: #2c3e50;
+            color: white;
+        }
+        
+        .btn-secondary {
+            background-color: #e0e0e0;
+            color: #333;
+        }
+        
+        .connection {
+            stroke: #2c3e50;
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+        
+        .help-text {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+            max-width: 300px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        
+        .help-text h3 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        @media (max-width: 768px) {
+            .main-container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                height: 200px;
+            }
+            
+            .shapes-container {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <header>
+        <div class="logo">
+            <i class="fas fa-project-diagram"></i>
+            <span>Flowchart Creator</span>
+        </div>
+        <div class="header-actions">
+            <button class="tool-btn" id="save-btn">
+                <i class="fas fa-save"></i> Simpan
+            </button>
+        </div>
+    </header>
+    
+    <div class="main-container">
+        <div class="sidebar">
+            <div class="sidebar-section">
+                <h3><i class="fas fa-shapes"></i> Bentuk Flowchart</h3>
+                <div class="shapes-container">
+                    <div class="shape" draggable="true" data-type="start">
+                        <div class="shape-icon"><i class="fas fa-play-circle"></i></div>
+                        <div class="shape-name">Start</div>
+                    </div>
+                    <div class="shape" draggable="true" data-type="process">
+                        <div class="shape-icon"><i class="fas fa-cog"></i></div>
+                        <div class="shape-name">Process</div>
+                    </div>
+                    <div class="shape" draggable="true" data-type="decision">
+                        <div class="shape-icon"><i class="fas fa-question-circle"></i></div>
+                        <div class="shape-name">Decision</div>
+                    </div>
+                    <div class="shape" draggable="true" data-type="data">
+                        <div class="shape-icon"><i class="fas fa-database"></i></div>
+                        <div class="shape-name">Data</div>
+                    </div>
+                    <div class="shape" draggable="true" data-type="end">
+                        <div class="shape-icon"><i class="fas fa-stop-circle"></i></div>
+                        <div class="shape-name">End</div>
+                    </div>
+                    <div class="shape" draggable="true" data-type="document">
+                        <div class="shape-icon"><i class="fas fa-file"></i></div>
+                        <div class="shape-name">Document</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="sidebar-section">
+                <h3><i class="fas fa-palette"></i> Style</h3>
+                <div class="shapes-container">
+                    <div class="shape" id="change-color">
+                        <div class="shape-icon"><i class="fas fa-fill-drip"></i></div>
+                        <div class="shape-name">Ubah Warna</div>
+                    </div>
+                    <div class="shape" id="change-font">
+                        <div class="shape-icon"><i class="fas fa-font"></i></div>
+                        <div class="shape-name">Ubah Font</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="canvas-container">
+            <div id="flowchart-canvas">
+                <svg id="connections-svg" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;">
+                    <defs>
+                        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                            <polygon points="0 0, 10 3.5, 0 7" fill="#2c3e50"></polygon>
+                        </marker>
+                    </defs>
+                </svg>
+                <!-- Nodes will be added here dynamically -->
+            </div>
+            
+            <div class="help-text">
+                <h3>Tips Membuat Flowchart</h3>
+                <p>1. Drag bentuk dari panel kiri ke canvas</p>
+                <p>2. Hubungkan bentuk dengan men-drag dari titik koneksi</p>
+                <p>3. Klik kanan pada bentuk untuk opsi lebih lanjut</p>
+                <p>4. Gunakan toolbar untuk export flowchart</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="tools">
+        <div class="zoom-controls">
+            <button class="tool-btn" id="zoom-in">
+                <i class="fas fa-search-plus"></i> Zoom In
+            </button>
+            <button class="tool-btn" id="zoom-out">
+                <i class="fas fa-search-minus"></i> Zoom Out
+            </button>
+            <button class="tool-btn" id="reset-view">
+                <i class="fas fa-sync"></i> Reset View
+            </button>
+        </div>
+        
+        <div class="export-options">
+            <button class="tool-btn" id="export-png">
+                <i class="fas fa-download"></i> Export PNG
+            </button>
+            <button class="tool-btn" id="export-pdf">
+                <i class="fas fa-file-pdf"></i> Export PDF
+            </button>
+            <button class="tool-btn" id="print">
+                <i class="fas fa-print"></i> Print
+            </button>
+        </div>
+    </div>
+    
+    <div class="context-menu" id="node-context-menu">
+        <button id="edit-node">Edit</button>
+        <button id="delete-node">Hapus</button>
+        <button id="connect-node">Hubungkan</button>
+        <button id="change-color-node">Ubah Warna</button>
+    </div>
+    
+    <div class="modal" id="node-modal">
+        <div class="modal-content">
+            <h2>Edit Node</h2>
+            <div class="form-group">
+                <label for="node-title">Judul</label>
+                <input type="text" id="node-title" placeholder="Masukkan judul node">
+            </div>
+            <div class="form-group">
+                <label for="node-content">Konten</label>
+                <textarea id="node-content" rows="3" placeholder="Masukkan konten node"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="node-type">Tipe Node</label>
+                <select id="node-type">
+                    <option value="start">Start</option>
+                    <option value="process">Process</option>
+                    <option value="decision">Decision</option>
+                    <option value="data">Data</option>
+                    <option value="end">End</option>
+                    <option value="document">Document</option>
+                </select>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-secondary" id="cancel-edit">Batal</button>
+                <button class="btn btn-primary" id="save-node">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Variables to track state
+            let selectedNode = null;
+            let connecting = false;
+            let connectionSource = null;
+            let nodes = [];
+            let connections = [];
+            let nextNodeId = 1;
+            let canvasScale = 1;
+            
+            const canvas = document.getElementById('flowchart-canvas');
+            const connectionsSvg = document.getElementById('connections-svg');
+            const contextMenu = document.getElementById('node-context-menu');
+            const nodeModal = document.getElementById('node-modal');
+            
+            // Initialize draggable shapes
+            const shapes = document.querySelectorAll('.shape[draggable="true"]');
+            shapes.forEach(shape => {
+                shape.addEventListener('dragstart', function(e) {
+                    e.dataTransfer.setData('text/plain', shape.getAttribute('data-type'));
+                });
+            });
+            
+            // Initialize canvas drop zone
+            canvas.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                canvas.style.backgroundColor = '#f0f8ff';
+            });
+            
+            canvas.addEventListener('dragleave', function() {
+                canvas.style.backgroundColor = '';
+            });
+            
+            canvas.addEventListener('drop', function(e) {
+                e.preventDefault();
+                canvas.style.backgroundColor = '';
+                
+                const type = e.dataTransfer.getData('text/plain');
+                const x = (e.clientX - canvas.getBoundingClientRect().left) / canvasScale;
+                const y = (e.clientY - canvas.getBoundingClientRect().top) / canvasScale;
+                
+                createNode(type, x, y);
+            });
+            
+            // Create a new node
+            function createNode(type, x, y) {
+                const nodeId = `node-${nextNodeId++}`;
+                const node = document.createElement('div');
+                node.className = `node node-${type}`;
+                node.id = nodeId;
+                node.style.left = `${x}px`;
+                node.style.top = `${y}px`;
+                
+                // Add content based on type
+                let title, content;
+                switch(type) {
+                    case 'start':
+                        title = 'Start';
+                        content = 'Titik awal proses';
+                        break;
+                    case 'process':
+                        title = 'Process';
+                        content = 'Proses atau tindakan';
+                        break;
+                    case 'decision':
+                        title = 'Decision';
+                        content = 'Keputusan ya/tidak';
+                        break;
+                    case 'data':
+                        title = 'Data';
+                        content = 'Penyimpanan data';
+                        break;
+                    case 'end':
+                        title = 'End';
+                        content = 'Titik akhir proses';
+                        break;
+                    case 'document':
+                        title = 'Document';
+                        content = 'Dokumen atau laporan';
+                        break;
+                }
+                
+                node.innerHTML = `
+                    <div class="node-title">${title}</div>
+                    <div class="node-content">${content}</div>
+                    <div class="connection-point" style="top: -6px; left: 50%; transform: translateX(-50%);" data-pos="top"></div>
+                    <div class="connection-point" style="bottom: -6px; left: 50%; transform: translateX(-50%);" data-pos="bottom"></div>
+                    <div class="connection-point" style="left: -6px; top: 50%; transform: translateY(-50%);" data-pos="left"></div>
+                    <div class="connection-point" style="right: -6px; top: 50%; transform: translateY(-50%);" data-pos="right"></div>
+                `;
+                
+                canvas.appendChild(node);
+                
+                // Add node to tracking array
+                nodes.push({
+                    id: nodeId,
+                    element: node,
+                    type: type,
+                    title: title,
+                    content: content,
+                    x: x,
+                    y: y
+                });
+                
+                // Make node draggable
+                makeNodeDraggable(node);
+                
+                // Add context menu to node
+                node.addEventListener('contextmenu', function(e) {
+                    e.preventDefault();
+                    selectedNode = node;
+                    contextMenu.style.display = 'block';
+                    contextMenu.style.left = `${e.pageX}px`;
+                    contextMenu.style.top = `${e.pageY}px`;
+                });
+                
+                // Add connection points functionality
+                const connectionPoints = node.querySelectorAll('.connection-point');
+                connectionPoints.forEach(point => {
+                    point.addEventListener('mousedown', function(e) {
+                        e.stopPropagation();
+                        startConnection(node, point.getAttribute('data-pos'));
+                    });
+                    
+                    point.addEventListener('mouseup', function(e) {
+                        e.stopPropagation();
+                        if (connecting) {
+                            endConnection(node, point.getAttribute('data-pos'));
+                        }
+                    });
+                });
+                
+                return node;
+            }
+            
+            // Make nodes draggable
+            function makeNodeDraggable(node) {
+                let isDragging = false;
+                let startX, startY, initialX, initialY;
+                
+                node.addEventListener('mousedown', function(e) {
+                    if (e.target.classList.contains('connection-point')) return;
+                    
+                    isDragging = true;
+                    startX = e.clientX;
+                    startY = e.clientY;
+                    initialX = parseInt(node.style.left) || 0;
+                    initialY = parseInt(node.style.top) || 0;
+                    
+                    node.style.cursor = 'grabbing';
+                    document.addEventListener('mousemove', dragNode);
+                    document.addEventListener('mouseup', stopDrag);
+                    
+                    e.preventDefault();
+                });
+                
+                function dragNode(e) {
+                    if (!isDragging) return;
+                    
+                    const dx = (e.clientX - startX) / canvasScale;
+                    const dy = (e.clientY - startY) / canvasScale;
+                    
+                    node.style.left = `${initialX + dx}px`;
+                    node.style.top = `${initialY + dy}px`;
+                    
+                    // Update connections when node moves
+                    updateConnections();
+                }
+                
+                function stopDrag() {
+                    isDragging = false;
+                    node.style.cursor = 'grab';
+                    document.removeEventListener('mousemove', dragNode);
+                    document.removeEventListener('mouseup', stopDrag);
+                    
+                    // Update node position in tracking array
+                    const nodeIndex = nodes.findIndex(n => n.id === node.id);
+                    if (nodeIndex !== -1) {
+                        nodes[nodeIndex].x = parseInt(node.style.left) || 0;
+                        nodes[nodeIndex].y = parseInt(node.style.top) || 0;
+                    }
+                }
+            }
+            
+            // Start connection from a node
+            function startConnection(node, position) {
+                connecting = true;
+                connectionSource = { node, position };
+                
+                // Visual feedback for connection mode
+                document.body.style.cursor = 'crosshair';
+            }
+            
+            // End connection at a node
+            function endConnection(targetNode, targetPosition) {
+                if (!connecting || !connectionSource) return;
+                
+                const sourceNode = connectionSource.node;
+                const sourcePosition = connectionSource.position;
+                
+                if (sourceNode !== targetNode) {
+                    createConnection(sourceNode, sourcePosition, targetNode, targetPosition);
+                }
+                
+                // Reset connection state
+                connecting = false;
+                connectionSource = null;
+                document.body.style.cursor = '';
+            }
+            
+            // Create a connection between nodes
+            function createConnection(sourceNode, sourcePos, targetNode, targetPos) {
+                const connectionId = `conn-${connections.length + 1}`;
+                
+                // Create SVG path for connection
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.id = connectionId;
+                path.classList.add('connection');
+                
+                connectionsSvg.appendChild(path);
+                
+                // Store connection data
+                connections.push({
+                    id: connectionId,
+                    source: sourceNode.id,
+                    sourcePos: sourcePos,
+                    target: targetNode.id,
+                    targetPos: targetPos,
+                    element: path
+                });
+                
+                // Update connection visual
+                updateConnection(connectionId);
+            }
+            
+            // Update connection position
+            function updateConnection(connId) {
+                const connection = connections.find(c => c.id === connId);
+                if (!connection) return;
+                
+                const sourceNode = document.getElementById(connection.source);
+                const targetNode = document.getElementById(connection.target);
+                
+                if (!sourceNode || !targetNode) return;
+                
+                const sourceRect = sourceNode.getBoundingClientRect();
+                const targetRect = targetNode.getBoundingClientRect();
+                const canvasRect = canvas.getBoundingClientRect();
+                
+                // Calculate connection points based on positions
+                let sourceX, sourceY, targetX, targetY;
+                
+                // Source point calculation
+                switch(connection.sourcePos) {
+                    case 'top':
+                        sourceX = sourceRect.left + sourceRect.width/2 - canvasRect.left;
+                        sourceY = sourceRect.top - canvasRect.top;
+                        break;
+                    case 'bottom':
+                        sourceX = sourceRect.left + sourceRect.width/2 - canvasRect.left;
+                        sourceY = sourceRect.bottom - canvasRect.top;
+                        break;
+                    case 'left':
+                        sourceX = sourceRect.left - canvasRect.left;
+                        sourceY = sourceRect.top + sourceRect.height/2 - canvasRect.top;
+                        break;
+                    case 'right':
+                        sourceX = sourceRect.right - canvasRect.left;
+                        sourceY = sourceRect.top + sourceRect.height/2 - canvasRect.top;
+                        break;
+                }
+                
+                // Target point calculation
+                switch(connection.targetPos) {
+                    case 'top':
+                        targetX = targetRect.left + targetRect.width/2 - canvasRect.left;
+                        targetY = targetRect.top - canvasRect.top;
+                        break;
+                    case 'bottom':
+                        targetX = targetRect.left + targetRect.width/2 - canvasRect.left;
+                        targetY = targetRect.bottom - canvasRect.top;
+                        break;
+                    case 'left':
+                        targetX = targetRect.left - canvasRect.left;
+                        targetY = targetRect.top + targetRect.height/2 - canvasRect.top;
+                        break;
+                    case 'right':
+                        targetX = targetRect.right - canvasRect.left;
+                        targetY = targetRect.top + targetRect.height/2 - canvasRect.top;
+                        break;
+                }
+                
+                // Apply canvas scale
+                sourceX *= canvasScale;
+                sourceY *= canvasScale;
+                targetX *= canvasScale;
+                targetY *= canvasScale;
+                
+                // Create curved path
+                const dx = targetX - sourceX;
+                const dy = targetY - sourceY;
+                const midX = sourceX + dx * 0.5;
+                
+                const pathData = `M ${sourceX} ${sourceY} C ${midX} ${sourceY}, ${midX} ${targetY}, ${targetX} ${targetY}`;
+                connection.element.setAttribute('d', pathData);
+            }
+            
+            // Update all connections
+            function updateConnections() {
+                connections.forEach(conn => {
+                    updateConnection(conn.id);
+                });
+            }
+            
+            // Context menu actions
+            document.getElementById('edit-node').addEventListener('click', function() {
+                if (!selectedNode) return;
+                
+                const nodeData = nodes.find(n => n.id === selectedNode.id);
+                if (nodeData) {
+                    document.getElementById('node-title').value = nodeData.title;
+                    document.getElementById('node-content').value = nodeData.content;
+                    document.getElementById('node-type').value = nodeData.type;
+                    
+                    nodeModal.style.display = 'flex';
+                    contextMenu.style.display = 'none';
+                }
+            });
+            
+            document.getElementById('delete-node').addEventListener('click', function() {
+                if (!selectedNode) return;
+                
+                // Remove any connections to this node
+                connections = connections.filter(conn => {
+                    if (conn.source === selectedNode.id || conn.target === selectedNode.id) {
+                        conn.element.remove();
+                        return false;
+                    }
+                    return true;
+                });
+                
+                // Remove node from tracking array
+                nodes = nodes.filter(n => n.id !== selectedNode.id);
+                
+                // Remove node from DOM
+                selectedNode.remove();
+                contextMenu.style.display = 'none';
+            });
+            
+            document.getElementById('connect-node').addEventListener('click', function() {
+                if (!selectedNode) return;
+                startConnection(selectedNode, 'bottom');
+                contextMenu.style.display = 'none';
+            });
+            
+            document.getElementById('change-color-node').addEventListener('click', function() {
+                if (!selectedNode) return;
+                
+                // Generate a random color
+                const hue = Math.floor(Math.random() * 360);
+                selectedNode.style.backgroundColor = `hsl(${hue}, 70%, 50%)`;
+                contextMenu.style.display = 'none';
+            });
+            
+            // Modal actions
+            document.getElementById('cancel-edit').addEventListener('click', function() {
+                nodeModal.style.display = 'none';
+            });
+            
+            document.getElementById('save-node').addEventListener('click', function() {
+                const title = document.getElementById('node-title').value;
+                const content = document.getElementById('node-content').value;
+                const type = document.getElementById('node-type').value;
+                
+                if (selectedNode) {
+                    // Update node in DOM
+                    selectedNode.querySelector('.node-title').textContent = title;
+                    selectedNode.querySelector('.node-content').textContent = content;
+                    
+                    // Update node class for styling
+                    selectedNode.className = `node node-${type}`;
+                    
+                    // Update node in tracking array
+                    const nodeIndex = nodes.findIndex(n => n.id === selectedNode.id);
+                    if (nodeIndex !== -1) {
+                        nodes[nodeIndex].title = title;
+                        nodes[nodeIndex].content = content;
+                        nodes[nodeIndex].type = type;
+                    }
+                }
+                
+                nodeModal.style.display = 'none';
+            });
+            
+            // Close context menu when clicking elsewhere
+            document.addEventListener('click', function() {
+                contextMenu.style.display = 'none';
+            });
+            
+            // Export functionality
+            document.getElementById('export-png').addEventListener('click', function() {
+                html2canvas(canvas, {
+                    scale: 2,
+                    backgroundColor: '#ffffff'
+                }).then(canvas => {
+                    const link = document.createElement('a');
+                    link.download = 'flowchart.png';
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                });
+            });
+            
+            document.getElementById('export-pdf').addEventListener('click', function() {
+                html2canvas(canvas, {
+                    scale: 2,
+                    backgroundColor: '#ffffff'
+                }).then(canvas => {
+                    const imgData = canvas.toDataURL('image/png');
+                    const { jsPDF } = window.jspdf;
+                    const pdf = new jsPDF('l', 'mm', 'a4');
+                    const pdfWidth = pdf.internal.pageSize.getWidth();
+                    const pdfHeight = pdf.internal.pageSize.getHeight();
+                    const imgWidth = canvas.width;
+                    const imgHeight = canvas.height;
+                    const ratio = Math.min(pdfWidth / imgWidth, pdfHeight / imgHeight);
+                    const imgX = (pdfWidth - imgWidth * ratio) / 2;
+                    const imgY = (pdfHeight - imgHeight * ratio) / 2;
+                    
+                    pdf.addImage(imgData, 'PNG', imgX, imgY, imgWidth * ratio, imgHeight * ratio);
+                    pdf.save('flowchart.pdf');
+                });
+            });
+            
+            document.getElementById('print').addEventListener('click', function() {
+                const printWindow = window.open('', '_blank');
+                printWindow.document.write(`
+                    <html>
+                        <head>
+                            <title>Print Flowchart</title>
+                            <style>
+                                body { text-align: center; }
+                                img { max-width: 100%; height: auto; }
+                            </style>
+                        </head>
+                        <body>
+                            <h1>Flowchart</h1>
+                `);
+                
+                html2canvas(canvas, {
+                    scale: 2,
+                    backgroundColor: '#ffffff'
+                }).then(canvas => {
+                    printWindow.document.write(`<img src="${canvas.toDataURL('image/png')}" />`);
+                    printWindow.document.write('</body></html>');
+                    printWindow.document.close();
+                    
+                    printWindow.onload = function() {
+                        printWindow.print();
+                    };
+                });
+            });
+            
+            // Zoom functionality
+            document.getElementById('zoom-in').addEventListener('click', function() {
+                canvasScale = Math.min(canvasScale + 0.1, 2);
+                updateCanvasScale();
+            });
+            
+            document.getElementById('zoom-out').addEventListener('click', function() {
+                canvasScale = Math.max(canvasScale - 0.1, 0.5);
+                updateCanvasScale();
+            });
+            
+            document.getElementById('reset-view').addEventListener('click', function() {
+                canvasScale = 1;
+                updateCanvasScale();
+                canvas.scrollTo(0, 0);
+            });
+            
+            function updateCanvasScale() {
+                canvas.style.transform = `scale(${canvasScale})`;
+                canvas.style.transformOrigin = '0 0';
+                updateConnections();
+            }
+            
+            // Create some initial nodes for demonstration
+            createNode('start', 100, 100);
+            createNode('process', 300, 100);
+            createNode('decision', 500, 100);
+            createNode('end', 700, 100);
+        });
+    </script>
+</body>
+</html>
